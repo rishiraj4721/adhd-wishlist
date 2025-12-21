@@ -11,13 +11,19 @@ class MovieService(BaseService):
         super().__init__()
     
     def get_n_random_movies(self, n, seen=False):
-        movies = self.movie_model.read_movies()
+        movies = self.movie_model.get_all_movies()
         return movies
     
-    def get_n_random_movies_by_year(self, n, year):
-        movies = self.movie_model.read_movies()
-        movies
-        pass
+    def get_n_random_movies_by_year(self, n, gtyear, ltyear):
+        filters = [
+            f'year >= {gtyear}',
+            f'year <= {ltyear}'
+        ]
+        movies = self.movie_model.filter_by_col(filters)
+        return movies
+    
+    def search_movies_by_name(self, value):
+        return self.movie_model.search_by_string('title', value)
 
     def add_n_movies(self, movies):
         """Add multiple movies supplied as `MovieSchemaInput` (or dicts).
@@ -27,7 +33,7 @@ class MovieService(BaseService):
         and returns the created `MovieSchema` instances.
         """
         # read existing movies to determine the next id
-        existing = self.movie_model.read_movies()
+        existing = self.movie_model.get_all_movies()
         max_id = 0
         if existing:
             try:
@@ -50,6 +56,6 @@ class MovieService(BaseService):
             created.append(movie)
 
         if created:
-            self.movie_model.write_movie(created)
+            self.movie_model.write_movies(created)
 
         return created

@@ -7,7 +7,7 @@ from schemas.movies import MovieSchema
 
 
 class MovieModel:
-    def read_movies(self, path: str = None):
+    def _read_movies(self, path: str = None):
         """Read the movies CSV into a pandas DataFrame.
 
         Args:
@@ -20,9 +20,34 @@ class MovieModel:
         if path is None:
             # default: repository root/data/movies.csv (models/ -> .. / data)
             path = Path(__file__).resolve().parent.parent / "data" / "movies.csv"
-        return df_to_pydantic(path, MovieSchema)
+        path = Path(path)
+        return pd.read_csv(path, low_memory=False)
+    
+    def get_all_movies(self, path:str = None):
+        df = self._read_movies(path)
+        return df_to_pydantic(df, MovieSchema)
+    
+    def filter_by_col(self, filters):
+        """
+        Docstring for filter_by_col
+        
+        :param filters: list of [column condition value]
+            condition can be < > =
+        :return: Description
+        :rtype: List
+        """
+        df = self._read_movies()
+        query = ' and '.join(filters)
+        df = df.query(query)
+        return df_to_pydantic(df, MovieSchema)
+    
+    def search_by_string(self, column, value):
+        df = self._read_movies()
+        # df[column].str.find(value)
+        df = df[df[column].str.contains(value.lower(), case=False)]
+        return df_to_pydantic(df, MovieSchema)
 
-    def write_movie(self, items: Iterable, path: Optional[str] = None) -> Path:
+    def write_movies(self, items: Iterable, path: Optional[str] = None) -> Path:
         """Write a list (or iterable) of items to a CSV file.
 
         items may be:
@@ -60,6 +85,6 @@ class MovieModel:
                 records.append({"value": it})
 
         pd.DataFrame(records).to_csv(path, index=False, mode='a', header=False)
-        return path
+        # return path
 
 
